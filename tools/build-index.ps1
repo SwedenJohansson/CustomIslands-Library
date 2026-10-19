@@ -17,6 +17,55 @@ function Sha256([string]$path) {
     $fs = [IO.File]::OpenRead($path)
     try { ([BitConverter]::ToString($sha.ComputeHash($fs)) -replace '-', '').ToLowerInvariant() } finally { $fs.Close() }
 }
+# An island's monsters, for the "Difficulty:" label in the game's library list (index.json "monsters", island entries).
+# Counted as the mod's IslandDifficulty.cs does - keep the two alike: every Creature_<kind> spawn point except the animals
+# to catch, the harmless ones and the harmless sea life counts its creature.count (a range "2..3" its highest number,
+# 1..8), plus the animals a boss calls (boss.summon, 0..6); one made harmless (creature.damage 0) counts none.
+# -1 when the file can't be read.
+$harmless = @("Chicken", "Goat", "Llama", "Puffin", "ButlerBot", "Turtle", "Dolphin", "Stingray", "Whale", "BirdPack")
+function PropNumber($props, [string]$key, [int]$fallback) {
+    if ($null -eq $props -or -not $props.ContainsKey($key) -or -not $props[$key]) { return $fallback }
+    $v = [string]$props[$key]; $dots = $v.LastIndexOf(".."); if ($dots -ge 0) { $v = $v.Substring($dots + 2) }
+    $f = 0.0
+    if ([double]::TryParse($v.Trim(), [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$f)) { return [int][Math]::Ceiling($f) }
+    return $fallback
+}
+function ReadProps($r) {
+    $n = $r.ReadInt32(); if ($n -lt 0 -or $n -gt 10000) { throw "bad property count" }
+    $p = @{}; for ($k = 0; $k -lt $n; $k++) { $key = $r.ReadString(); $p[$key] = $r.ReadString() }
+    return $p
+}
+function Monsters([string]$path) {
+    $fs = [IO.File]::OpenRead($path)
+    try {
+        $head = New-Object IO.BinaryReader($fs)
+        if ($head.ReadUInt32() -ne 0x4C534943) { return -1 }   # "CISL"
+        $version = $head.ReadInt32()
+        [void]$fs.ReadByte(); [void]$fs.ReadByte()             # (the zlib header before the deflate data)
+        $r = New-Object IO.BinaryReader((New-Object IO.Compression.DeflateStream($fs, [IO.Compression.CompressionMode]::Decompress)), [Text.Encoding]::UTF8)
+        [void]$r.ReadString(); [void]$r.ReadBytes(16)          # name, water level, terrain size
+        $res = $r.ReadInt32(); [void]$r.ReadBytes(2 * $res * $res)
+        $count = $r.ReadInt32(); $names = New-Object string[] $count
+        for ($i = 0; $i -lt $count; $i++) { $names[$i] = $r.ReadString(); [void]$r.ReadBytes(36) }
+        if ($version -ge 4) {
+            if ($r.ReadBoolean()) { $ares = $r.ReadInt32(); $layers = $r.ReadInt32(); [void]$r.ReadBytes($layers * $ares * $ares); if ($r.ReadBoolean()) { [void]$r.ReadBytes($ares * $ares) } }
+            [void]$r.ReadSingle(); [void]$r.ReadString()       # elevation, style
+            [void](ReadProps $r)
+            $props = @{}; $with = $r.ReadInt32()
+            for ($n = 0; $n -lt $with; $n++) { $i = $r.ReadInt32(); $props[$i] = ReadProps $r }
+        } else { $props = @{} }                                # (older files have no creature settings: each spawn point is one)
+        $total = 0
+        for ($i = 0; $i -lt $count; $i++) {
+            if (-not $names[$i].StartsWith("Creature_")) { continue }
+            $kind = $names[$i].Substring(9)
+            if ($kind.Length -eq 0 -or $harmless -contains $kind -or $kind.StartsWith("NPC_")) { continue }
+            $p = $props[$i]
+            if ($null -ne $p -and (PropNumber $p "creature.damage" 1) -le 0) { continue }
+            $total += [Math]::Max(1, [Math]::Min(8, (PropNumber $p "creature.count" 1))) + [Math]::Max(0, [Math]::Min(6, (PropNumber $p "boss.summon" 0)))
+        }
+        return $total
+    } catch { return -1 } finally { $fs.Close() }
+}
 function Updated([string]$dir, [string]$fallback) {
     try { $d = (& git -C $root log -1 --format=%cs -- $dir 2>$null); if ($d) { return "$d".Trim() } } catch { }
     return $fallback
@@ -70,7 +119,9 @@ foreach ($kind in @("island", "plan")) {
 
         $e = [ordered]@{ id = $id; path = ($kind + "s/" + $id) }
         foreach ($p in $info.PSObject.Properties) { $e[$p.Name] = $p.Value }
-        $e.islands = $islands.Count; $e.size = $size; $e.updated = (Updated $dir.FullName $info.created); $e.files = $files
+        $e.islands = $islands.Count; $e.size = $size; $e.updated = (Updated $dir.FullName $info.created)
+        if ($kind -eq "island") { $m = Monsters $islands[0].FullName; if ($m -ge 0) { $e.monsters = $m } }
+        $e.files = $files
         $entries += [pscustomobject]$e
     }
 }
