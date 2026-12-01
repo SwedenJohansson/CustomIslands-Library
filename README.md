@@ -12,9 +12,9 @@ pick a plan or an island, and click **Download**. When an entry here gets a newe
 
 | | Entry |
 |---|---|
-| <img src="plans/castaways-trail/icon.jpg" width="96"> | **[The Castaway's Trail](plans/castaways-trail)** by SwedenJohansson<br>A short adventure: an empty camp, the smuggler's treasure its notes point to, and the rock a warden guards.<br>*3 islands, 1-8 players, about 1-2 hours* |
-| <img src="plans/far-horizons/icon.jpg" width="96"> | **[Far Horizons](plans/far-horizons)** by SwedenJohansson<br>Few islands, far apart: a volcano, a frozen peak, a rat marsh and a last haven, each kilometres from the next.<br>*4 islands, 1-8 players, several hours* |
-| <img src="plans/first-voyage/icon.jpg" width="96"> | **[First Voyage](plans/first-voyage)** by SwedenJohansson<br>A short trip: an old camp, a treasure island its quest points to, and a wreck drifting by.<br>*2 islands, 1-8 players, about 1 hour* |
+| <img src="plans/castaways-trail/icon.jpg" width="96"> | **[The Castaway's Trail](plans/castaways-trail)** by SwedenJohansson<br>A short adventure: an empty camp, the smuggler's treasure its notes point to, and the rock a warden guards.<br>*3 islands, 1-8 players* |
+| <img src="plans/far-horizons/icon.jpg" width="96"> | **[Far Horizons](plans/far-horizons)** by SwedenJohansson<br>Few islands, far apart: a volcano, a frozen peak, a rat marsh and a last haven, each kilometres from the next.<br>*4 islands, 1-8 players* |
+| <img src="plans/first-voyage/icon.jpg" width="96"> | **[First Voyage](plans/first-voyage)** by SwedenJohansson<br>A short trip: an old camp, a treasure island its quest points to, and a wreck drifting by.<br>*2 islands, 1-8 players* |
 
 **Islands**
 
@@ -60,7 +60,6 @@ game can tell when an entry it downloaded has a newer version.
   "description": "Longer text for when the entry is selected.\nLine breaks with \\n.",
   "tags": ["adventure", "quest", "short", "multiplayer"],
   "players": "1-8",
-  "length": "about 1 hour",
   "icon": "icon.jpg",
   "pictures": ["picture1.jpg", "picture2.jpg"],
   "plan": "First Voyage.plan",
@@ -76,7 +75,7 @@ game can tell when an entry it downloaded has a newer version.
 | `kind` | `island` or `plan` (must match the folder it's in) |
 | `title`, `author`, `summary`, `icon` | required |
 | `version` | a whole number; raise it when the entry changes, so players are offered the update |
-| `description`, `tags`, `players`, `length`, `pictures` | optional, shown in the game |
+| `description`, `tags`, `players`, `pictures` | optional, shown in the game |
 | `plan` | plans only: the plan file in the folder |
 | `remix` | whether others may change and re-share it (credit stays with the author) |
 | `featured` | shown first, with a badge |
