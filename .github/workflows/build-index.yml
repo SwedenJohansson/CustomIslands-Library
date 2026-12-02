@@ -5,9 +5,9 @@ name: Build the list (index.json)
 on:
   push:
     branches: [main]
-    paths: ['islands/**', 'plans/**', 'tools/build-index.ps1', '.github/workflows/build-index.yml']
+    paths: ['islands/**', 'community/**', 'plans/**', 'tools/build-index.ps1', '.github/workflows/build-index.yml']
   pull_request:
-    paths: ['islands/**', 'plans/**']
+    paths: ['islands/**', 'community/**', 'plans/**']
   workflow_dispatch:
 permissions:
   contents: write
