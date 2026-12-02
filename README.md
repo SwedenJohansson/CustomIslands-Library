@@ -37,6 +37,8 @@ islands/<id>/               one folder per island entry
     icon.jpg                256 x 256, shown in the list
     picture1.jpg ...        1280 x 720, shown when the entry is selected (up to 4)
     <Name>.island           the island
+community/<id>/             one folder per community island (sent in by a player on Discord): laid out
+                            like islands/, shown on the game's Community islands tab
 plans/<id>/                 one folder per world plan
     info.json, icon.jpg, picture1.jpg ...
     <Name>.plan             the plan
@@ -95,7 +97,7 @@ say where the files are: the commit the list was built from, so the list and the
 1. A submission arrives as an issue ("[Submit] ..."). Download its `.zip` and unzip it: it's one folder, already laid out
    as above (info.json, icon, pictures, files), named after the entry's id. Look at it - the pictures, the description,
    and the islands in the game if you like (Import... in the island editor installs the .zip without overwriting yours).
-2. On GitHub, open `islands/` or `plans/`, choose **Add file -> Upload files**, drag the whole folder in, and commit.
+2. On GitHub, open `islands/`, `community/` (an island a player sent in) or `plans/`, choose **Add file -> Upload files**, drag the whole folder in, and commit.
 3. That's all: the **Build the list** workflow (Actions tab) checks the entry and writes `index.json` within a minute or
    two. An entry with a problem - a missing picture, a plan naming an island that isn't in its folder, a file too big, a
    file name the game can't download - is left out, named in the run's log, and the run shows a red cross.

@@ -1,4 +1,5 @@
-# build-index.ps1 - checks every entry in islands\ and plans\ and writes index.json (the list the game reads).
+# build-index.ps1 - checks every entry in islands\, community\ and plans\ and writes index.json (the list the game reads).
+# community\ holds islands sent in by players (Discord): built like islands\, shown on the game's Community islands tab.
 # Run from anywhere: powershell -File tools\build-index.ps1   (Windows PowerShell 5.1 or PowerShell 7)
 # An entry with a problem is left out of index.json and named in the output; the script then exits with code 1.
 # -commit <sha>: the commit the entries' files are in (the GitHub workflow passes it). The game downloads every file
@@ -71,8 +72,10 @@ function Updated([string]$dir, [string]$fallback) {
     return $fallback
 }
 
-foreach ($kind in @("island", "plan")) {
-    $folder = Join-Path $root ($kind + "s")
+$seen = @{}
+foreach ($spot in @(@("island", "islands"), @("island", "community"), @("plan", "plans"))) {
+    $kind = $spot[0]; $sub = $spot[1]
+    $folder = Join-Path $root $sub
     if (-not (Test-Path $folder)) { continue }
     foreach ($dir in Get-ChildItem $folder -Directory | Sort-Object Name) {
         $id = $dir.Name; $bad = @()
@@ -82,7 +85,7 @@ foreach ($kind in @("island", "plan")) {
         try { $info = Get-Content $infoPath -Raw -Encoding UTF8 | ConvertFrom-Json } catch { $problems += "$kind $id : info.json is not valid JSON ($($_.Exception.Message))"; continue }
 
         foreach ($f in @("kind", "title", "author", "version", "summary", "icon")) { if (-not $info.$f) { $bad += "info.json has no '$f'" } }
-        if ($info.kind -and $info.kind -ne $kind) { $bad += "kind is '$($info.kind)' but the entry is in $($kind)s\" }
+        if ($info.kind -and $info.kind -ne $kind) { $bad += "kind is '$($info.kind)' but the entry is in $sub\" }
         $named = @($info.icon) + @($info.pictures | Where-Object { $_ })
         if ($kind -eq "plan") { if (-not $info.plan) { $bad += "info.json has no 'plan'" } else { $named += $info.plan } }
         foreach ($n in $named) { if (-not (Test-Path (Join-Path $dir.FullName $n))) { $bad += "'$n' is named in info.json but not in the folder" } }
@@ -117,7 +120,9 @@ foreach ($kind in @("island", "plan")) {
         if ($size -gt $maxEntry) { $bad += "the entry is over 50 MB" }
         if ($bad.Count) { $problems += ($bad | ForEach-Object { "$kind $id : $_" }); continue }
 
-        $e = [ordered]@{ id = $id; path = ($kind + "s/" + $id) }
+        if ($seen.ContainsKey($id)) { $problems += "$kind $id : the id is also used in $($seen[$id])\ - every entry needs its own id"; continue }
+        $seen[$id] = $sub
+        $e = [ordered]@{ id = $id; path = ($sub + "/" + $id) }
         foreach ($p in $info.PSObject.Properties) { $e[$p.Name] = $p.Value }
         $e.islands = $islands.Count; $e.size = $size; $e.updated = (Updated $dir.FullName $info.created)
         if ($kind -eq "island") { $m = Monsters $islands[0].FullName; if ($m -ge 0) { $e.monsters = $m } }
