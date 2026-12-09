@@ -147,3 +147,6 @@ else {
     "index.json: $($sorted.Count) entr$(if ($sorted.Count -eq 1) { 'y' } else { 'ies' })" + $(if ($commit) { " (files from commit $commit)" } else { "" })
 }
 if ($problems.Count) { "Left out:"; $problems | ForEach-Object { "  $_" }; exit 1 }
+# (said outright: the last git log - on a folder outside git, as -drive on the Drive copy - left $LASTEXITCODE at -1,
+# and a caller running the script with -Command or & saw exit code 255 after a good run)
+exit 0
